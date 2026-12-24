@@ -2,7 +2,7 @@ import React, { useRef, useState, useEffect } from 'react';
 import { VideoFile, ExportSettings, CropOverride } from '../types';
 import { Trash2, Download, Play, Pause, Maximize, Target, Scissors } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { getCropParams } from '../lib/cropMath';
+import { getCropParams, isTrimOnlyVideo } from '../lib/cropMath';
 
 interface VideoListProps {
   videos: VideoFile[];
@@ -91,6 +91,8 @@ function VideoItem({
     crop.offsetY
   ) : null;
 
+  const isUsingStreamCopy = settings.copyStreams && isTrimOnlyVideo(video, settings);
+
   const boxStyle = cropParams && video.dimensions ? {
     width: `${(cropParams.cropW / video.dimensions.width) * 100}%`,
     height: `${(cropParams.cropH / video.dimensions.height) * 100}%`,
@@ -133,7 +135,11 @@ function VideoItem({
                 className="absolute border border-indigo-500/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.65)] pointer-events-none transition-all duration-75" 
                 style={boxStyle}
               >
-                <div className="absolute top-0 left-0 bg-indigo-500 text-white text-[8px] px-1 py-0.5 font-bold tracking-widest shadow-lg">CROP ({cropParams.outW}x{cropParams.outH})</div>
+                <div className="absolute top-0 left-0 bg-indigo-500 text-white text-[8px] px-1 py-0.5 font-bold tracking-widest shadow-lg">
+                  {isUsingStreamCopy
+                    ? `STREAM COPY (${video.dimensions.width}x${video.dimensions.height})`
+                    : `CROP (${cropParams.outW}x${cropParams.outH})`}
+                </div>
                 <div className="absolute inset-0 border border-white/20"></div>
                 {/* Rule of thirds grid subtle overlay */}
                 <div className="absolute inset-0 flex flex-col justify-evenly">
@@ -253,6 +259,11 @@ function VideoItem({
                       Total: {video.duration.toFixed(1)}s
                     </div>
                   </div>
+                  {isUsingStreamCopy && (
+                    <span className="ml-auto text-[9px] font-bold uppercase tracking-widest text-indigo-400 bg-indigo-500/10 border border-indigo-500/30 px-2 py-0.5 rounded">
+                      Copy Video &amp; Audio
+                    </span>
+                  )}
                 </div>
               )}
             </div>

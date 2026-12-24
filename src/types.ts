@@ -31,4 +31,5 @@ export interface ExportSettings {
   quality: 'high' | 'medium' | 'low';
   crf: number;
   preset: 'ultrafast' | 'superfast' | 'veryfast' | 'faster' | 'fast' | 'medium' | 'slow';
+  copyStreams: boolean;
 }

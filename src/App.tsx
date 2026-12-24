@@ -15,7 +15,8 @@ export default function App() {
     customHeight: 1080,
     quality: 'medium',
     crf: 23,
-    preset: 'medium'
+    preset: 'medium',
+    copyStreams: false
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [ffmpegLoaded, setFfmpegLoaded] = useState(false);
@@ -82,7 +83,8 @@ export default function App() {
           video.cropOverride || { zoom: 1, offsetX: 0, offsetY: 0 },
           (progress) => {
             setVideos(prev => prev.map(v => v.id === video.id ? { ...v, progress } : v));
-          }
+          },
+          video.duration
         );
         
         const outputUrl = URL.createObjectURL(outputBlob);
@@ -166,7 +168,7 @@ export default function App() {
         </section>
 
         <aside className="w-72 lg:w-80 border-l border-neutral-800 bg-[#0F0F0F] flex flex-col shrink-0 overflow-y-auto">
-          <SettingsPanel settings={settings} onChange={setSettings} />
+          <SettingsPanel settings={settings} onChange={setSettings} videos={videos} />
         </aside>
       </main>
 
@@ -262,6 +264,7 @@ export default function App() {
               <section>
                 <h3 className="text-indigo-400 font-bold mb-2 tracking-wide uppercase text-xs">Export Settings</h3>
                 <ul className="list-disc pl-5 space-y-1 text-neutral-400 marker:text-indigo-500">
+                  <li><strong>Copy Video &amp; Audio:</strong> Available when only trimming start/end times without cropping, zooming, or resizing. Copies streams directly without re-encoding for instant, lossless exports.</li>
                   <li><strong>CRF (Compression):</strong> Constant Rate Factor determines quality. A lower value (e.g., 18) yields higher quality and larger files. A higher value (e.g., 28) shrinks file size but reduces quality.</li>
                   <li><strong>Preset:</strong> Determines how fast the encoder runs. "Ultrafast" is great for quick previews but produces larger files for the same quality. "Slow" compresses better but takes longer.</li>
                 </ul>

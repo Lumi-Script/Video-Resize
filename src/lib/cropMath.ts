@@ -1,3 +1,5 @@
+import type { CropOverride, ExportSettings, VideoFile } from '../types';
+
 export function getCropParams(
   originalW: number,
   originalH: number,
@@ -78,4 +80,78 @@ export function getCropParams(
     cropW: actualCropW, cropH: actualCropH, 
     x, y 
   };
+}
+
+export function hasSpatialChanges(
+  originalW: number,
+  originalH: number,
+  settings: ExportSettings,
+  cropOverride: CropOverride
+): boolean {
+  if (cropOverride.zoom !== 1) {
+    return true;
+  }
+
+  if (settings.ratio === 'original') {
+    return false;
+  }
+
+  const params = getCropParams(
+    originalW,
+    originalH,
+    settings.ratio,
+    settings.customWidth || 1920,
+    settings.customHeight || 1080,
+    cropOverride.zoom,
+    cropOverride.offsetX,
+    cropOverride.offsetY
+  );
+
+  return !(
+    params.cropW === originalW &&
+    params.cropH === originalH &&
+    params.outW === originalW &&
+    params.outH === originalH &&
+    params.x === 0 &&
+    params.y === 0
+  );
+}
+
+export function hasTimeChanges(
+  duration: number | undefined,
+  cropOverride: CropOverride
+): boolean {
+  if (duration === undefined || duration <= 0) {
+    return false;
+  }
+
+  const start = cropOverride.startTime ?? 0;
+  const end = cropOverride.endTime ?? duration;
+  if (end <= start) {
+    return false;
+  }
+
+  const defaultEnd = parseFloat(duration.toFixed(1));
+  const maxUnchangedEnd = Math.min(duration, defaultEnd);
+
+  const startChanged = start > 0;
+  const endChanged = cropOverride.endTime !== undefined && cropOverride.endTime < maxUnchangedEnd;
+
+  return startChanged || endChanged;
+}
+
+export function isTrimOnlyVideo(
+  video: Pick<VideoFile, 'dimensions' | 'duration' | 'cropOverride'>,
+  settings: ExportSettings
+): boolean {
+  if (!video.dimensions || video.duration === undefined) {
+    return false;
+  }
+
+  const crop = video.cropOverride || { zoom: 1, offsetX: 0, offsetY: 0 };
+
+  return (
+    !hasSpatialChanges(video.dimensions.width, video.dimensions.height, settings, crop) &&
+    hasTimeChanges(video.duration, crop)
+  );
 }
